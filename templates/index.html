@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Liver Tumor Segmentation</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..800;1,400..800&family=Figtree:ital,wght@0,300..900;1,300..900&family=Spectral:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;0,800;1,200;1,300;1,400;1,500;1,600;1,700;1,800&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Figtree', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            color: #2c3e50;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .header h1 {
+            font-family: 'EB Garamond', serif;
+            font-size: 3rem;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 0.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header p {
+            font-family: 'Spectral', serif;
+            font-size: 1.2rem;
+            color: #7f8c8d;
+            font-weight: 300;
+        }
+
+        .model-switcher {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-top: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .model-switcher-title {
+            font-family: 'EB Garamond', serif;
+            font-size: 1.3rem;
+            color: #2c3e50;
+            margin-bottom: 1rem;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .model-switcher-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .model-btn {
+            background: linear-gradient(135deg, #95a5a6, #7f8c8d);
+            color: white;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 25px;
+            font-family: 'Figtree', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(149, 165, 166, 0.3);
+        }
+
+        .model-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(149, 165, 166, 0.4);
+        }
+
+        .model-btn.active {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            box-shadow: 0 4px 15px rgba(52, 152, 219, 0.3);
+        }
+
+        .model-btn.active:hover {
+            box-shadow: 0 6px 20px rgba(52, 152, 219, 0.4);
+        }
+
+        .current-model {
+            text-align: center;
+            font-family: 'Spectral', serif;
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            font-weight: 400;
+        }
+
+        .upload-section {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 2.5rem;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+            margin-bottom: 2rem;
+        }
+
+        .upload-area {
+            border: 3px dashed #3498db;
+            border-radius: 15px;
+            padding: 3rem;
+            text-align: center;
+            background: rgba(52, 152, 219, 0.05);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            margin-bottom: 2rem;
+        }
+
+        .upload-area:hover {
+            border-color: #2980b9;
+            background: rgba(52, 152, 219, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .upload-area.dragover {
+            border-color: #27ae60;
+            background: rgba(39, 174, 96, 0.1);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            color: #3498db;
+            margin-bottom: 1rem;
+        }
+
+        .upload-text {
+            font-family: 'Spectral', serif;
+            font-size: 1.3rem;
+            color: #2c3e50;
+            margin-bottom: 0.5rem;
+        }
+
+        .upload-subtext {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .ground-truth-section {
+            margin-top: 2rem;
+            padding-top: 2rem;
+            border-top: 1px solid #ecf0f1;
+        }
+
+        .ground-truth-title {
+            font-family: 'EB Garamond', serif;
+            font-size: 1.5rem;
+            color: #2c3e50;
+            margin-bottom: 1rem;
+            font-weight: 500;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 50px;
+            font-family: 'Figtree', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(52, 152, 219, 0.3);
+            margin: 0.5rem;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(52, 152, 219, 0.4);
+        }
+
+        .btn:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #95a5a6, #7f8c8d);
+            box-shadow: 0 4px 15px rgba(149, 165, 166, 0.3);
+        }
+
+        .btn-secondary:hover {
+            box-shadow: 0 6px 20px rgba(149, 165, 166, 0.4);
+        }
+
+        .results-section {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 2.5rem;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+            margin-top: 2rem;
+            display: none;
+        }
+
+        .results-title {
+            font-family: 'EB Garamond', serif;
+            font-size: 2rem;
+            color: #2c3e50;
+            margin-bottom: 2rem;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .visualization-container {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .visualization-image {
+            max-width: 100%;
+            height: auto;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .result-item {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 1.5rem;
+            text-align: center;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        }
+
+        .result-item h3 {
+            font-family: 'EB Garamond', serif;
+            font-size: 1.2rem;
+            color: #2c3e50;
+            margin-bottom: 1rem;
+            font-weight: 500;
+        }
+
+        .metrics-container {
+            background: rgba(52, 152, 219, 0.1);
+            border-radius: 15px;
+            padding: 2rem;
+            margin-top: 2rem;
+        }
+
+        .metrics-title {
+            font-family: 'EB Garamond', serif;
+            font-size: 1.5rem;
+            color: #2c3e50;
+            margin-bottom: 1rem;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .metric-item {
+            background: rgba(255, 255, 255, 0.8);
+            padding: 1.5rem;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .metric-label {
+            font-family: 'Spectral', serif;
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .metric-value {
+            font-family: 'EB Garamond', serif;
+            font-size: 2rem;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #ecf0f1;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-family: 'Spectral', serif;
+            font-size: 1.1rem;
+            color: #7f8c8d;
+        }
+
+        .error {
+            background: rgba(231, 76, 60, 0.1);
+            border: 1px solid #e74c3c;
+            color: #c0392b;
+            padding: 1rem;
+            border-radius: 10px;
+            margin: 1rem 0;
+            font-family: 'Figtree', sans-serif;
+        }
+
+        .success {
+            background: rgba(39, 174, 96, 0.1);
+            border: 1px solid #27ae60;
+            color: #229954;
+            padding: 1rem;
+            border-radius: 10px;
+            margin: 1rem 0;
+            font-family: 'Figtree', sans-serif;
+        }
+
+        .file-info {
+            background: rgba(52, 152, 219, 0.1);
+            padding: 1rem;
+            border-radius: 10px;
+            margin: 1rem 0;
+            font-family: 'Figtree', sans-serif;
+            font-size: 0.9rem;
+        }
+
+        .image-preview {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin: 1rem 0;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .preview-title {
+            font-family: 'EB Garamond', serif;
+            font-size: 1.2rem;
+            color: #2c3e50;
+            margin-bottom: 1rem;
+            font-weight: 500;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            object-fit: contain;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin: 1rem 0;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+        }
+
+        .legend-bg { background-color: #ffffff; border: 2px solid #bdc3c7; }
+        .legend-liver { background-color: #00ff00; }
+        .legend-tumor { background-color: #ff0000; }
+
+        .legend-text {
+            font-family: 'Spectral', serif;
+            font-size: 0.9rem;
+            color: #2c3e50;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .upload-section, .results-section {
+                padding: 1.5rem;
+            }
+            
+            .upload-area {
+                padding: 2rem;
+            }
+            
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Liver Tumor Segmentation</h1>
+            <p>Advanced AI-powered medical image analysis using U-Net architecture</p>
+            
+            <div class="model-switcher">
+                <div class="model-switcher-title">Model Selection</div>
+                <div class="model-switcher-buttons">
+                    <button class="model-btn active" id="bestDiceBtn" onclick="switchModel('best_dice.keras')">
+                       Best Dice
+                    </button>
+                    <button class="model-btn" id="finalModelBtn" onclick="switchModel('final_model.keras')">
+                       Final Model
+                    </button>
+                </div>
+                <div class="current-model" id="currentModel">Current: Best Dice</div>
+            </div>
+        </div>
+
+        <div class="upload-section">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📁</div>
+                <div class="upload-text">Upload CT Image</div>
+                <div class="upload-subtext">Drag & drop or click to select PNG, JPG, JPEG, or NIfTI files</div>
+                <input type="file" id="imageFile" class="file-input" accept=".png,.jpg,.jpeg,.nii,.nii.gz">
+            </div>
+
+
+
+            <div style="text-align: center; margin-top: 2rem;">
+                <button class="btn" id="analyzeBtn" onclick="analyzeImage()" disabled>
+                    Analyze Image
+                </button>
+                <button class="btn btn-secondary" onclick="debugPrediction()" disabled id="debugBtn">
+                    🔍 Debug Prediction
+                </button>
+                <button class="btn btn-secondary" onclick="clearAll()">
+                    🗑️ Clear All
+                </button>
+            </div>
+
+            <div class="loading" id="loading">
+                <div class="loading-spinner"></div>
+                <div class="loading-text">Processing image... Please wait</div>
+            </div>
+
+            <div id="fileInfo" class="file-info" style="display: none;"></div>
+            <div id="imagePreview" class="image-preview" style="display: none;">
+                <div class="preview-title">Image Preview</div>
+                <img id="previewImage" class="preview-image" alt="Image Preview">
+            </div>
+            <div id="errorMessage" class="error" style="display: none;"></div>
+            <div id="successMessage" class="success" style="display: none;"></div>
+        </div>
+
+        <div class="results-section" id="resultsSection">
+            <div class="results-title">Segmentation Results</div>
+            
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color legend-bg"></div>
+                    <div class="legend-text">Background</div>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color legend-liver"></div>
+                    <div class="legend-text">Liver</div>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color legend-tumor"></div>
+                    <div class="legend-text">Tumor</div>
+                </div>
+            </div>
+
+            <div class="results-grid">
+                <div class="result-item">
+                    <h3>Original CT Image</h3>
+                    <img id="ctImage" class="visualization-image" alt="Original CT Image">
+                </div>
+                <div class="result-item">
+                    <h3>Liver Segmentation (Green)</h3>
+                    <img id="liverMask" class="visualization-image" alt="Liver Mask">
+                </div>
+                <div class="result-item">
+                    <h3>Liver + Tumor Segmentation</h3>
+                    <img id="combinedMask" class="visualization-image" alt="Combined Mask">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedImageFile = null;
+        let currentModel = 'best_dice.keras';
+
+        // File upload handling
+        const uploadArea = document.getElementById('uploadArea');
+        const imageFileInput = document.getElementById('imageFile');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const fileInfo = document.getElementById('fileInfo');
+        const imagePreview = document.getElementById('imagePreview');
+        const previewImage = document.getElementById('previewImage');
+        const errorMessage = document.getElementById('errorMessage');
+        const successMessage = document.getElementById('successMessage');
+
+        // Drag and drop functionality
+        uploadArea.addEventListener('click', () => imageFileInput.click());
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                imageFileInput.files = files;
+                handleImageFile(files[0]);
+            }
+        });
+
+        imageFileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleImageFile(e.target.files[0]);
+            }
+        });
+
+        function handleImageFile(file) {
+            selectedImageFile = file;
+            fileInfo.innerHTML = `
+                <strong>Selected Image:</strong> ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)
+            `;
+            fileInfo.style.display = 'block';
+            
+            // Show image preview
+            showImagePreview(file);
+            updateAnalyzeButton();
+        }
+
+        function showImagePreview(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                previewImage.src = e.target.result;
+                imagePreview.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function updateAnalyzeButton() {
+            analyzeBtn.disabled = !selectedImageFile;
+            document.getElementById('debugBtn').disabled = !selectedImageFile;
+        }
+
+        function clearAll() {
+            selectedImageFile = null;
+            imageFileInput.value = '';
+            fileInfo.style.display = 'none';
+            imagePreview.style.display = 'none';
+            errorMessage.style.display = 'none';
+            successMessage.style.display = 'none';
+            document.getElementById('resultsSection').style.display = 'none';
+            updateAnalyzeButton();
+        }
+
+        function hideMessages() {
+            errorMessage.style.display = 'none';
+            successMessage.style.display = 'none';
+        }
+
+        async function switchModel(modelName) {
+            try {
+                // Show loading state
+                const buttons = document.querySelectorAll('.model-btn');
+                buttons.forEach(btn => btn.disabled = true);
+                
+                const response = await fetch('/switch_model', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ model_name: modelName })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    // Update UI
+                    currentModel = modelName;
+                    
+                    // Update button states
+                    buttons.forEach(btn => btn.classList.remove('active'));
+                    document.getElementById(modelName === 'best_dice.keras' ? 'bestDiceBtn' : 'finalModelBtn').classList.add('active');
+                    
+                    // Update current model display
+                    const modelDisplay = modelName === 'best_dice.keras' ? 'Best Dice' : 'Final Model';
+                    document.getElementById('currentModel').textContent = `Current: ${modelDisplay}`;
+                    
+                    // Show success message
+                    successMessage.textContent = `Switched to ${modelDisplay} model successfully!`;
+                    successMessage.style.display = 'block';
+                    
+                    // Hide success message after 3 seconds
+                    setTimeout(() => {
+                        successMessage.style.display = 'none';
+                    }, 3000);
+                } else {
+                    errorMessage.textContent = result.error || 'Failed to switch model';
+                    errorMessage.style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error switching model:', error);
+                errorMessage.textContent = 'Network error. Please check your connection and try again.';
+                errorMessage.style.display = 'block';
+            } finally {
+                // Re-enable buttons
+                const buttons = document.querySelectorAll('.model-btn');
+                buttons.forEach(btn => btn.disabled = false);
+            }
+        }
+
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.style.display = 'block';
+            successMessage.style.display = 'none';
+        }
+
+        function showSuccess(message) {
+            successMessage.textContent = message;
+            successMessage.style.display = 'block';
+            errorMessage.style.display = 'none';
+        }
+
+        async function analyzeImage() {
+            if (!selectedImageFile) {
+                showError('Please select an image file first.');
+                return;
+            }
+
+            hideMessages();
+            document.getElementById('loading').style.display = 'block';
+            analyzeBtn.disabled = true;
+
+            try {
+                const formData = new FormData();
+                formData.append('file', selectedImageFile);
+
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+                console.log('Response result:', result);
+
+                if (result.success) {
+                    showSuccess('Image analyzed successfully!');
+                    
+                    // Display three separate images
+                    console.log('Setting visualization images...');
+                    
+                    // Original CT Image
+                    const ctImg = document.getElementById('ctImage');
+                    if (ctImg && result.ct_image) {
+                        ctImg.src = 'data:image/png;base64,' + result.ct_image;
+                    }
+                    
+                    // Liver-only mask (green)
+                    const liverImg = document.getElementById('liverMask');
+                    if (liverImg && result.liver_mask) {
+                        liverImg.src = 'data:image/png;base64,' + result.liver_mask;
+                    }
+                    
+                    // Combined liver+tumor mask
+                    const combinedImg = document.getElementById('combinedMask');
+                    if (combinedImg && result.combined_mask) {
+                        combinedImg.src = 'data:image/png;base64,' + result.combined_mask;
+                    }
+                    
+                    // Show results section
+                    document.getElementById('resultsSection').style.display = 'block';
+                    console.log('All visualization images displayed successfully');
+                } else {
+                    showError(result.error || 'Analysis failed. Please try again.');
+                }
+            } catch (error) {
+                showError('Network error. Please check your connection and try again.');
+                console.error('Error:', error);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+                analyzeBtn.disabled = false;
+            }
+        }
+
+        async function debugPrediction() {
+            if (!selectedImageFile) {
+                showError('Please select an image file first.');
+                return;
+            }
+
+            hideMessages();
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('debugBtn').disabled = true;
+
+            try {
+                const formData = new FormData();
+                formData.append('file', selectedImageFile);
+
+                const response = await fetch('/debug_prediction', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+                console.log('Debug result:', result);
+
+                if (result.success) {
+                    const stats = result.prediction_stats;
+                    let debugInfo = `Prediction Debug Info:\n\n`;
+                    debugInfo += `Shape: ${stats.shape}\n`;
+                    debugInfo += `Min/Max: ${stats.min.toFixed(4)}/${stats.max.toFixed(4)}\n\n`;
+                    
+                    debugInfo += `Class Probabilities:\n`;
+                    stats.classes.forEach(cls => {
+                        debugInfo += `Class ${cls.class_id}: Mean=${cls.mean_prob.toFixed(4)}, Max=${cls.max_prob.toFixed(4)}\n`;
+                    });
+                    
+                    debugInfo += `\nClass Distribution:\n`;
+                    Object.entries(stats.class_distribution).forEach(([cls, count]) => {
+                        debugInfo += `Class ${cls}: ${count} pixels\n`;
+                    });
+                    
+                    alert(debugInfo);
+                    console.log('Debug stats:', stats);
+                } else {
+                    showError(result.error || 'Debug failed. Please try again.');
+                }
+            } catch (error) {
+                showError('Network error. Please check your connection and try again.');
+                console.error('Error:', error);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('debugBtn').disabled = false;
+            }
+        }
+
+        // Check if model is loaded on page load
+        window.addEventListener('load', async () => {
+            try {
+                const response = await fetch('/health');
+                const health = await response.json();
+                if (!health.model_loaded) {
+                    showError('Model is not loaded. Please contact administrator.');
+                }
+            } catch (error) {
+                console.error('Health check failed:', error);
+            }
+        });
+    </script>
+</body>
+</html>

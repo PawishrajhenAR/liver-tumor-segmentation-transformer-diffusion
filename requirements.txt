@@ -1,0 +1,8 @@
+Flask
+tensorflow
+numpy
+opencv-python
+matplotlib
+Pillow
+nibabel
+Werkzeug
